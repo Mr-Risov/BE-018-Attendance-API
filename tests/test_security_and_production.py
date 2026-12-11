@@ -97,10 +97,20 @@ def test_trusted_host_domain_protection(tmp_path):
         assert host_client.get("/api/v1/health", headers={"Host": "sub.example.com"}).status_code == 200
 
 
-def test_root_redirects_to_docs_when_enabled(client):
-    r = client.get("/", follow_redirects=False)
-    assert r.status_code == 307
-    assert r.headers["location"] == "/docs"
+def test_documentation_portal_and_secondary_routes(client):
+    root = client.get("/")
+    assert root.status_code == 200
+    assert "Attendance API" in root.text
+    assert "/static/docs/app.js" in root.text
+
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert "BE-018" in docs.text
+
+    assert client.get("/swagger").status_code == 200
+    assert client.get("/redoc").status_code == 200
+    assert client.get("/static/docs/styles.css").status_code == 200
+    assert client.get("/static/docs/app.js").status_code == 200
 
 
 def test_persistent_log_files(tmp_path):
