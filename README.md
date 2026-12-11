@@ -2,6 +2,12 @@
 
 Production-hardened attendance service built for Northstar Demo Office (synthetic identifiers; no external employee registry required).
 
+## Live Deployment
+
+- **Base URL (Swagger UI)**: <https://be-018-attendance-api.onrender.com/>
+- **Interactive Docs**: <https://be-018-attendance-api.onrender.com/docs>
+- **Health Check / Uptime Ping**: <https://be-018-attendance-api.onrender.com/api/v1/health>
+
 ## Goal
 
 Accept one check-in per employee per calendar day. A duplicate returns `409 Conflict` without changing the original record. The server determines the day in `Asia/Kolkata`; timestamps are stored in UTC. An atomic SQLite unique constraint protects against concurrent duplicate requests.
