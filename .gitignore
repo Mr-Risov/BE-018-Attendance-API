@@ -17,3 +17,5 @@ data/
 *.pptx
 *.html
 *.zip
+logs/
+*.log*
