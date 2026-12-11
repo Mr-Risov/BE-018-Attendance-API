@@ -12,6 +12,6 @@ def clock():
 
 @pytest.fixture
 def client(tmp_path, clock):
-    app = create_app(Settings(database_path=tmp_path / "attendance.db", timezone="Asia/Kolkata"), lambda: clock[0])
+    app = create_app(Settings(database_path=tmp_path / "attendance.db", timezone="Asia/Kolkata", log_dir=tmp_path / "logs"), lambda: clock[0])
     with TestClient(app) as client:
         yield client

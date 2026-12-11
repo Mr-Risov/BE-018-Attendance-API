@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
@@ -85,8 +86,43 @@ def test_payload_too_large(tmp_path):
 
 
 def test_trusted_host_domain_protection(tmp_path):
-    settings = Settings(database_path=tmp_path / "host.db", allowed_hosts=("api.example.com", "*.example.com"))
+    settings = Settings(database_path=tmp_path / "host.db", log_dir=tmp_path / "logs", allowed_hosts=("api.example.com", "*.example.com"))
     with TestClient(create_app(settings)) as host_client:
         assert host_client.get("/api/v1/health", headers={"Host": "evil.attacker.com"}).status_code == 400
         assert host_client.get("/api/v1/health", headers={"Host": "api.example.com"}).status_code == 200
         assert host_client.get("/api/v1/health", headers={"Host": "sub.example.com"}).status_code == 200
+
+
+def test_persistent_log_files(tmp_path):
+    log_dir = tmp_path / "logs"
+    settings = Settings(
+        database_path=tmp_path / "log.db",
+        log_dir=log_dir,
+        env="production",
+        api_key="secret-key",
+        rate_limit_per_minute=2,
+        db_timeout_seconds=0.01,
+        allowed_hosts=("api.example.com",),
+    )
+    with TestClient(create_app(settings)) as c:
+        headers = {"Host": "api.example.com", "X-API-Key": "secret-key"}
+        # Normal traffic -> app.log
+        assert c.get("/api/v1/health", headers={"Host": "api.example.com"}).status_code == 200
+        # Auth attack -> security.log
+        assert c.post(POST, json={"employee_id": "EMP-001"}, headers={"Host": "api.example.com", "X-API-Key": "bad"}).status_code == 401
+        # Host spoofing attack -> security.log
+        assert c.get("/api/v1/health", headers={"Host": "evil.com"}).status_code == 400
+        # DB busy error -> error.log
+        with sqlite3.connect(c.app.state.repository.path) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            assert c.post(POST, json={"employee_id": "EMP-001"}, headers=headers).status_code == 503
+            conn.rollback()
+
+    app_log = (log_dir / "app.log").read_text()
+    err_log = (log_dir / "error.log").read_text()
+    sec_log = (log_dir / "security.log").read_text()
+
+    assert "GET path=/api/v1/health status=200" in app_log
+    assert "status=503" in err_log
+    assert "event=unauthorized_api_key" in sec_log
+    assert "event=untrusted_host_or_bad_request" in sec_log
