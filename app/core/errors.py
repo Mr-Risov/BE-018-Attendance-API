@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("attendance.error")
 
 
 class ApiError(Exception):
@@ -47,6 +47,7 @@ def register_handlers(app: FastAPI) -> None:
     @app.exception_handler(sqlite3.OperationalError)
     async def storage_error(_: Request, exc: sqlite3.OperationalError):
         if (getattr(exc, "sqlite_errorcode", 0) & 0xff) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            logger.warning("Database busy/locked; returning 503")
             return error_response(503, "DATABASE_BUSY", "Storage is temporarily busy. Retry later.", headers={"Retry-After": "1"})
         logger.exception("Database operation failed")
         return error_response(500, "INTERNAL_ERROR", "An unexpected error occurred.")
