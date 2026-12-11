@@ -44,6 +44,10 @@ def test_api_key_authentication_and_docs_disabled_in_production(tmp_path):
     with TestClient(create_app(settings, fixed_clock)) as prod_client:
         # Health remains public for probes
         assert prod_client.get("/api/v1/health").status_code == 200
+        # Root returns service info JSON when docs are disabled
+        root_resp = prod_client.get("/")
+        assert root_resp.status_code == 200
+        assert root_resp.json()["health"] == "/api/v1/health"
         # Docs are disabled in production by default
         assert prod_client.get("/docs").status_code == 404
         assert prod_client.get("/openapi.json").status_code == 404
@@ -91,6 +95,12 @@ def test_trusted_host_domain_protection(tmp_path):
         assert host_client.get("/api/v1/health", headers={"Host": "evil.attacker.com"}).status_code == 400
         assert host_client.get("/api/v1/health", headers={"Host": "api.example.com"}).status_code == 200
         assert host_client.get("/api/v1/health", headers={"Host": "sub.example.com"}).status_code == 200
+
+
+def test_root_redirects_to_docs_when_enabled(client):
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers["location"] == "/docs"
 
 
 def test_persistent_log_files(tmp_path):
