@@ -19,6 +19,8 @@ common_errors = {
     "/health",
     response_model=HealthResponse,
     tags=["Health"],
+    summary="Service & database health check",
+    description="Verifies that the API process is running and SQLite storage is reachable. Publicly accessible without an API key.",
     responses={500: common_errors[500], 503: common_errors[503]},
 )
 def health(request: Request) -> dict[str, str]:
@@ -31,6 +33,11 @@ def health(request: Request) -> dict[str, str]:
     status_code=201,
     response_model=AttendanceRecord,
     tags=["Attendance"],
+    summary="Record daily employee check-in",
+    description=(
+        "Creates a single check-in record for the employee on the current server-derived calendar day "
+        "(`Asia/Kolkata`). Duplicate check-ins on the same day return `409 DUPLICATE_CHECK_IN`."
+    ),
     dependencies=[Depends(verify_api_key)],
     responses={**common_errors, 409: {"model": ErrorResponse, "description": "Already checked in today"}},
 )
@@ -42,6 +49,8 @@ def check_in(payload: CheckInRequest, request: Request) -> dict[str, Any]:
     "/attendance/records/{employee_id}",
     response_model=AttendanceRecord,
     tags=["Attendance"],
+    summary="Get employee attendance record by date",
+    description="Looks up an existing check-in record for `employee_id` on the specified `date` (`YYYY-MM-DD`).",
     dependencies=[Depends(verify_api_key)],
     responses={**common_errors, 404: {"model": ErrorResponse}},
 )
