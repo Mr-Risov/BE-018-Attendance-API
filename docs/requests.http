@@ -1,0 +1,25 @@
+@base = http://127.0.0.1:8000
+
+### First check-in (201; use a fresh synthetic ID if necessary)
+POST {{base}}/api/v1/attendance/check-in
+Content-Type: application/json
+
+{"employee_id":"EMP-001"}
+
+### Repeat on same day (409)
+POST {{base}}/api/v1/attendance/check-in
+Content-Type: application/json
+
+{"employee_id":"EMP-001"}
+
+### Invalid input (422)
+POST {{base}}/api/v1/attendance/check-in
+Content-Type: application/json
+
+{"employee_id":"x"}
+
+### Read back (replace date with actual returned date)
+GET {{base}}/api/v1/attendance/records/EMP-001?date=2026-12-11
+
+### Health (200)
+GET {{base}}/api/v1/health

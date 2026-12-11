@@ -1,0 +1,65 @@
+[
+  {
+    "case": "health",
+    "status": 200,
+    "body": {
+      "status": "ok"
+    }
+  },
+  {
+    "case": "first check-in",
+    "status": 201,
+    "body": {
+      "id": 1,
+      "employee_id": "DEMO-001",
+      "attendance_date": "2026-12-11",
+      "checked_in_at": "2026-12-11T03:47:43.242736Z"
+    }
+  },
+  {
+    "case": "duplicate check-in",
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "DUPLICATE_CHECK_IN",
+        "message": "Employee has already checked in for this attendance date."
+      }
+    }
+  },
+  {
+    "case": "invalid request",
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Request validation failed.",
+        "details": [
+          {
+            "field": "body.employee_id",
+            "type": "string_too_short"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "case": "read back",
+    "status": 200,
+    "body": {
+      "id": 1,
+      "employee_id": "DEMO-001",
+      "attendance_date": "2026-12-11",
+      "checked_in_at": "2026-12-11T03:47:43.242736Z"
+    }
+  },
+  {
+    "case": "second synthetic employee",
+    "status": 201,
+    "body": {
+      "id": 2,
+      "employee_id": "DEMO-002",
+      "attendance_date": "2026-12-11",
+      "checked_in_at": "2026-12-11T03:47:43.250849Z"
+    }
+  }
+]
