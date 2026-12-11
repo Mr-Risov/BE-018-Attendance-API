@@ -10,6 +10,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from app.api.routes import router
 from app.core.config import Settings
 from app.core.errors import register_handlers
+from app.core.logging_config import configure_logging
 from app.core.security import SlidingWindowRateLimiter, register_security_middleware
 from app.repositories.attendance import AttendanceRepository
 from app.services.attendance import AttendanceService, utc_now
@@ -23,6 +24,7 @@ if not logging.getLogger().handlers:
 
 def create_app(settings: Settings | None = None, clock: Callable[[], datetime] = utc_now) -> FastAPI:
     settings = settings or Settings()
+    configure_logging(settings.log_dir, settings.log_max_bytes, settings.log_backup_count)
     repository = AttendanceRepository(settings.database_path, timeout_seconds=settings.db_timeout_seconds)
     service = AttendanceService(repository, ZoneInfo(settings.timezone), clock)
     rate_limiter = SlidingWindowRateLimiter(settings.rate_limit_per_minute)
@@ -57,9 +59,9 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
             allow_headers=["Content-Type", "X-API-Key", "X-Request-ID"],
         )
 
-    register_security_middleware(app, rate_limiter, settings.max_body_bytes)
     if settings.allowed_hosts:
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
+    register_security_middleware(app, rate_limiter, settings.max_body_bytes)
     register_handlers(app)
     app.include_router(router)
     return app
