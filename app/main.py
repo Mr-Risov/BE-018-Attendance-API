@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse, RedirectResponse
 from app.api.routes import router
 from app.core.config import Settings
 from app.core.errors import register_handlers
@@ -64,6 +65,13 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
     register_security_middleware(app, rate_limiter, settings.max_body_bytes)
     register_handlers(app)
     app.include_router(router)
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        if settings.is_docs_enabled:
+            return RedirectResponse(url="/docs")
+        return JSONResponse({"service": "Attendance API | BE-018", "health": "/api/v1/health"})
+
     return app
 
 
