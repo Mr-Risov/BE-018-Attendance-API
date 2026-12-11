@@ -15,7 +15,7 @@ data/
 *.sqlite*
 .DS_Store
 *.pptx
-*.html
+docs/*.html
 *.zip
 logs/
 *.log*
