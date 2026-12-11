@@ -34,6 +34,9 @@ class Settings:
     cors_origins: tuple[str, ...] = field(default_factory=lambda: _parse_csv(os.getenv("ATTENDANCE_CORS_ORIGINS", "")))
     allowed_hosts: tuple[str, ...] = field(default_factory=lambda: _parse_csv(os.getenv("ATTENDANCE_ALLOWED_HOSTS", "")))
     docs_enabled: bool | None = field(default_factory=lambda: _parse_optional_bool(os.getenv("ATTENDANCE_DOCS_ENABLED")))
+    log_dir: Path = field(default_factory=lambda: Path(os.getenv("ATTENDANCE_LOG_DIR", "logs")))
+    log_max_bytes: int = field(default_factory=lambda: int(os.getenv("ATTENDANCE_LOG_MAX_BYTES", str(5 * 1024 * 1024))))
+    log_backup_count: int = field(default_factory=lambda: int(os.getenv("ATTENDANCE_LOG_BACKUP_COUNT", "5")))
 
     def __post_init__(self) -> None:
         ZoneInfo(self.timezone)  # Fail at startup if configuration is invalid.
@@ -47,6 +50,10 @@ class Settings:
             raise ValueError("ATTENDANCE_RATE_LIMIT_PER_MINUTE must be >= 0")
         if self.max_body_bytes <= 0:
             raise ValueError("ATTENDANCE_MAX_BODY_BYTES must be positive")
+        if self.log_max_bytes <= 0:
+            raise ValueError("ATTENDANCE_LOG_MAX_BYTES must be positive")
+        if self.log_backup_count < 0:
+            raise ValueError("ATTENDANCE_LOG_BACKUP_COUNT must be >= 0")
         if self.env == "production" and not self.api_key:
             raise ValueError("ATTENDANCE_API_KEY must be set when ATTENDANCE_ENV=production")
 
