@@ -4,6 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ATTENDANCE_ENV=production \
     ATTENDANCE_DB_PATH=/app/data/attendance.db \
+    ATTENDANCE_LOG_DIR=/app/logs \
     ATTENDANCE_TIMEZONE=Asia/Kolkata
 
 WORKDIR /app
@@ -14,7 +15,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
-RUN mkdir -p /app/data && chown -R app:app /app
+RUN mkdir -p /app/data /app/logs && chown -R app:app /app
 
 USER app
 
