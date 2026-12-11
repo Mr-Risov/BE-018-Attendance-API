@@ -7,7 +7,8 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from app.api.routes import router
 from app.core.config import Settings
 from app.core.errors import register_handlers
@@ -22,6 +23,83 @@ if not logging.getLogger().handlers:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
 
+_OPENAPI_TAGS = [
+    {"name": "Attendance", "description": "Daily employee check-in and record lookup (one check-in per local calendar day)."},
+    {"name": "Health", "description": "Service liveness and SQLite database connectivity probe."},
+]
+
+_DOCS_CUSTOM_HEAD = """
+<style>
+  :root { --be-navy: #0f2239; --be-teal: #0b8a82; --be-bg: #f4f7fa; --be-border: #d9e2ec; }
+  body { margin: 0; background: var(--be-bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .be-banner {
+    background: linear-gradient(135deg, #0f2239 0%, #163354 100%);
+    color: #fff;
+    border-bottom: 4px solid var(--be-teal);
+    padding: 18px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .be-banner-title { font-size: 20px; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .be-banner-sub { font-size: 13px; color: #cbd8e6; margin: 4px 0 0; }
+  .be-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .be-pill {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    color: #fff;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .be-pill:hover { background: var(--be-teal); border-color: var(--be-teal); }
+  .be-pill.live { background: rgba(11,138,130,0.25); border-color: #3fd1c7; color: #8ff5ed; }
+  .swagger-ui .topbar { display: none; }
+  .swagger-ui .wrapper { max-width: 1120px; padding: 12px 20px 40px; }
+  .swagger-ui .info { margin: 20px 0 18px; }
+  .swagger-ui .info .title { color: var(--be-navy); font-size: 28px; }
+  .swagger-ui .scheme-container { background: #fff; border: 1px solid var(--be-border); border-radius: 8px; box-shadow: 0 2px 8px rgba(15,34,57,0.05); padding: 14px 20px; }
+  .swagger-ui .opblock { border-radius: 8px; box-shadow: 0 2px 6px rgba(15,34,57,0.04); margin-bottom: 12px; }
+  .swagger-ui .opblock-tag { font-size: 18px; color: var(--be-navy); border-bottom: 2px solid var(--be-border); }
+  .swagger-ui .btn.execute { background-color: var(--be-teal); border-color: var(--be-teal); }
+</style>
+"""
+
+_DOCS_BANNER = """
+<div class="be-banner">
+  <div>
+    <div class="be-banner-title">BE-018 Attendance API</div>
+    <div class="be-banner-sub">One employee &bull; One check-in &bull; One local calendar day (Asia/Kolkata) &bull; UTC timestamps</div>
+  </div>
+  <div class="be-links">
+    <a class="be-pill live" href="/api/v1/health" target="_blank">Health: /api/v1/health</a>
+    <a class="be-pill" href="/redoc" target="_blank">ReDoc</a>
+    <a class="be-pill" href="/openapi.json" target="_blank">OpenAPI JSON</a>
+  </div>
+</div>
+"""
+
+
+def _render_custom_docs(openapi_url: str, title: str) -> HTMLResponse:
+    base_html = get_swagger_ui_html(
+        openapi_url=openapi_url,
+        title=f"{title} — API Docs",
+        swagger_ui_parameters={
+            "docExpansion": "list",
+            "defaultModelsExpandDepth": 1,
+            "displayRequestDuration": True,
+            "filter": True,
+            "persistAuthorization": True,
+        },
+    ).body.decode("utf-8")
+    styled = base_html.replace("</head>", f"{_DOCS_CUSTOM_HEAD}</head>", 1).replace("<body>", f"<body>{_DOCS_BANNER}", 1)
+    return HTMLResponse(content=styled)
+
 
 def create_app(settings: Settings | None = None, clock: Callable[[], datetime] = utc_now) -> FastAPI:
     settings = settings or Settings()
@@ -35,16 +113,19 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
         repository.initialize()
         yield
 
-    docs_url = "/docs" if settings.is_docs_enabled else None
     redoc_url = "/redoc" if settings.is_docs_enabled else None
     openapi_url = "/openapi.json" if settings.is_docs_enabled else None
 
     app = FastAPI(
         title="Attendance API | BE-018",
         version="1.0.0",
-        description="Production attendance service. One check-in per employee per local calendar day.",
+        description=(
+            "Production attendance service enforcing one check-in per employee per local calendar day. "
+            "Try `POST /api/v1/attendance/check-in` with `{\"employee_id\": \"EMP-001\"}`."
+        ),
+        openapi_tags=_OPENAPI_TAGS,
         lifespan=lifespan,
-        docs_url=docs_url,
+        docs_url=None,
         redoc_url=redoc_url,
         openapi_url=openapi_url,
     )
@@ -65,6 +146,11 @@ def create_app(settings: Settings | None = None, clock: Callable[[], datetime] =
     register_security_middleware(app, rate_limiter, settings.max_body_bytes)
     register_handlers(app)
     app.include_router(router)
+
+    if settings.is_docs_enabled and openapi_url:
+        @app.get("/docs", include_in_schema=False)
+        def custom_swagger_ui() -> HTMLResponse:
+            return _render_custom_docs(openapi_url, app.title)
 
     @app.get("/", include_in_schema=False)
     def root():
