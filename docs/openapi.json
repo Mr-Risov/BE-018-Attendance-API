@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Attendance API | BE-018",
-    "description": "Production attendance service. One check-in per employee per local calendar day.",
+    "description": "Production attendance service enforcing one check-in per employee per local calendar day. Try `POST /api/v1/attendance/check-in` with `{\"employee_id\": \"EMP-001\"}`.",
     "version": "1.0.0"
   },
   "paths": {
@@ -11,7 +11,8 @@
         "tags": [
           "Health"
         ],
-        "summary": "Health",
+        "summary": "Service & database health check",
+        "description": "Verifies that the API process is running and SQLite storage is reachable. Publicly accessible without an API key.",
         "operationId": "health_api_v1_health_get",
         "responses": {
           "200": {
@@ -52,7 +53,8 @@
         "tags": [
           "Attendance"
         ],
-        "summary": "Check In",
+        "summary": "Record daily employee check-in",
+        "description": "Creates a single check-in record for the employee on the current server-derived calendar day (`Asia/Kolkata`). Duplicate check-ins on the same day return `409 DUPLICATE_CHECK_IN`.",
         "operationId": "check_in_api_v1_attendance_check_in_post",
         "requestBody": {
           "content": {
@@ -143,7 +145,8 @@
         "tags": [
           "Attendance"
         ],
-        "summary": "Get Attendance",
+        "summary": "Get employee attendance record by date",
+        "description": "Looks up an existing check-in record for `employee_id` on the specified `date` (`YYYY-MM-DD`).",
         "operationId": "get_attendance_api_v1_attendance_records__employee_id__get",
         "parameters": [
           {
@@ -375,5 +378,15 @@
         "title": "HealthResponse"
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Attendance",
+      "description": "Daily employee check-in and record lookup (one check-in per local calendar day)."
+    },
+    {
+      "name": "Health",
+      "description": "Service liveness and SQLite database connectivity probe."
+    }
+  ]
 }
