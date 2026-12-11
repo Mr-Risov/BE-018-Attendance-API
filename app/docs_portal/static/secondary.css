@@ -1,0 +1,90 @@
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #F8FAFC;
+  overflow-x: clip;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.be-sec-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  height: 64px;
+  background: #132235;
+  color: #F8FAFC;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  gap: 12px;
+}
+.be-sec-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  color: #F8FAFC;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.be-sec-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.10);
+  color: #CBD5E1;
+}
+.be-sec-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.be-sec-link {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #E2E8F0;
+  text-decoration: none;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.be-sec-link:hover { background: rgba(255, 255, 255, 0.10); }
+.be-sec-link.active {
+  background: #0F766E;
+  border-color: #0F766E;
+  color: #FFFFFF;
+}
+.be-sec-body {
+  padding-top: 64px;
+  width: 100%;
+  overflow-x: hidden;
+}
+.swagger-ui .topbar { display: none !important; }
+.swagger-ui .wrapper { max-width: 1120px; padding: 16px; }
+.swagger-ui .opblock .opblock-summary { flex-wrap: wrap; gap: 8px; }
+.swagger-ui .opblock .opblock-summary-path { max-width: 100%; overflow-wrap: break-word; }
+.swagger-ui pre, .swagger-ui code {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+@media (max-width: 640px) {
+  .be-sec-bar { padding: 0 10px; gap: 8px; }
+  .be-sec-brand-text { display: none; }
+  .be-sec-links { gap: 6px; }
+  .be-sec-link { height: 32px; padding: 0 10px; font-size: 12px; }
+  .be-sec-link-json { display: none; }
+}
